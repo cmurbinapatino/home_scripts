@@ -1,0 +1,40 @@
+{
+  "directory": "E:\\cmurbina\\carlos_urbina\\transcriptions",
+  "tesseract_cmd": "C:\\Users\\cmurbina\\AppData\\Local\\Programs\\Tesseract-OCR\\tesseract.exe",
+  "python_packages": [
+    "faster-whisper",
+    "pytesseract",
+    "pillow",
+    "pypdfium2",
+    "pypdfium2",
+    "opencv-python",
+    "numpy",
+    "pandas",
+    "openpyxl"
+  ],
+  "processing": {
+    "audio_model_size": "small",
+    "audio_language": "es",
+    "audio_device": "cpu",
+    "audio_compute_type": "int8",
+    "audio_chunk_seconds": 300,
+    "audio_vad_filter": true,
+    "ocr_languages": "spa+eng",
+    "sort_mode": "alphabetical",
+    "pdf_dpi": 300,
+    "denoise_strength": 10,
+    "binarize_method": "otsu",
+    "apply_deskew": true,
+    "apply_morphology": true,
+    "ocr_psm": 3,
+    "ocr_oem": 3
+  },
+  "video_processing": {
+    "enabled": true,
+    "input_subfolder": "video",
+    "move_processed_video": true,
+    "output_audio_format": "wav",
+    "output_audio_sample_rate": 16000,
+    "output_audio_channels": 1
+  }
+}
