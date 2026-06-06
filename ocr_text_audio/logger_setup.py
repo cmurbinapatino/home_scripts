@@ -1,3 +1,5 @@
+"""Configure rotating file and console logging for the OCR/audio pipeline."""
+
 from __future__ import annotations
 
 # logging se usa para registrar eventos del sistema, errores y mensajes útiles.
@@ -10,7 +12,7 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 
-def setup_logger(log_dir: Path) -> logging.Logger:
+def setup_logger(log_dir: Path, log_filename: str = "app.log") -> logging.Logger:
     """
     Crea y configura un logger central para toda la aplicación.
 
@@ -43,7 +45,7 @@ def setup_logger(log_dir: Path) -> logging.Logger:
     # maxBytes limita el tamaño del log.
     # backupCount conserva versiones antiguas.
     file_handler = RotatingFileHandler(
-        log_dir / "app.log",
+        log_dir / log_filename,
         maxBytes=2_000_000,
         backupCount=5,
         encoding="utf-8",

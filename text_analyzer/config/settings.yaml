@@ -1,0 +1,47 @@
+project:
+  name: "analisis_documental_juridico"
+  language: "es"
+  version: "1.0"
+  expediente_id: ""          # override at runtime via CLI --expediente
+
+paths:
+  input_dir: "data/input"
+  processed_dir: "data/processed"
+  exports_dir: "data/exports"
+  cache_dir: "data/cache"
+
+ingestion:
+  supported_extensions: [".pdf", ".docx", ".txt"]
+  ocr_enabled: false          # docling OCR disabled by default
+  save_intermediate_json: true
+
+nlp:
+  spacy_model: "es_core_news_lg"
+  min_paragraph_tokens: 5
+  max_paragraph_chars: 4000
+
+semantic:
+  model_name: "paraphrase-multilingual-mpnet-base-v2"
+  similarity_threshold: 0.75
+  lazy_load: true
+
+nli:
+  model_name: "cross-encoder/nli-MiniLM2-L6-H768"
+  entailment_threshold: 0.6
+  contradiction_threshold: 0.6
+  lazy_load: true
+
+export:
+  csv_encoding: "utf-8-sig"     # BOM for Excel compatibility on Windows
+  excel_sheet_name: "evidencia"
+  json_indent: 2
+
+logging:
+  level: "INFO"                 # DEBUG | INFO | WARNING | ERROR
+  log_to_file: true
+  log_file: "data/cache/pipeline.log"
+
+optional_modules:
+  heideltime_enabled: false
+  opensearch_enabled: false
+  diff_match_patch_enabled: false

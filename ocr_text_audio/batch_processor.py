@@ -1,13 +1,9 @@
+"""Batch-process audio and image/PDF inputs into text outputs and audit logs."""
+
 from __future__ import annotations
 
-# csv para el log tabular por archivo.
 import csv
-
-# json para cargar config.json.
 import json
-
-# shutil para mover archivos procesados.
-import shutil
 import time
 
 # datetime para timestamps de auditoría.
@@ -30,11 +26,29 @@ from transcribe_audio import transcribe_audio
 
 # Extensiones soportadas.
 AUDIO_EXTENSIONS = {
-    ".mp3", ".wav", ".m4a", ".webm", ".mp4", ".mpeg", ".mpga", ".ogg", ".flac", ".wma"
+    ".mp3",
+    ".wav",
+    ".m4a",
+    ".aac",
+    ".webm",
+    ".mp4",
+    ".mpeg",
+    ".mpga",
+    ".ogg",
+    ".flac",
+    ".wma",
 }
 
 IMAGE_EXTENSIONS = {
-    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".pdf"
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".bmp",
+    ".tif",
+    ".tiff",
+    ".pdf",
 }
 
 
@@ -57,29 +71,15 @@ def load_config(config_path: str | None = None) -> dict:
         return json.load(f)
 
 
-def ensure_structure(base_path: Path) -> dict[str, Path]:
+def ensure_structure(base_path: Path, config: dict | None = None) -> dict[str, Path]:
     """
-    Crea toda la estructura de carpetas necesaria para el proyecto.
-
-    Incluye también:
-    - input/video
-    - processed/video
-    aunque este batch no procese videos directamente.
+    Crea la estructura de carpetas leyendo las rutas relativas desde config["folders"].
     """
-    root = base_path / "transcriptions"
+    folders_cfg = (config or {}).get("folders", {})
 
-    paths = {
-        "root": root,
-        "input_audio": root / "input" / "audio",
-        "input_images": root / "input" / "images",
-        "input_video": root / "input" / "video",
-        "output_audio": root / "output" / "audio_txt",
-        "output_images": root / "output" / "image_txt",
-        "processed_audio": root / "processed" / "audio",
-        "processed_images": root / "processed" / "images",
-        "processed_video": root / "processed" / "video",
-        "logs": root / "logs",
-    }
+    paths: dict[str, Path] = {"root": base_path}
+    for key, rel in folders_cfg.items():
+        paths[key] = base_path / rel
 
     for folder in paths.values():
         folder.mkdir(parents=True, exist_ok=True)
@@ -99,7 +99,8 @@ def get_sorted_files(
     - alphabetical
     """
     files = [
-        p for p in folder.iterdir()
+        p
+        for p in folder.iterdir()
         if p.is_file() and p.suffix.lower() in allowed_extensions
     ]
 
@@ -107,9 +108,6 @@ def get_sorted_files(
 
 
 def write_text_file(output_file: Path, content: str) -> None:
-    """
-    Guarda el texto de salida en UTF-8.
-    """
     output_file.write_text(content, encoding="utf-8")
 
 
@@ -146,26 +144,6 @@ def append_process_log(
         )
 
 
-def safe_move_file(source_file: Path, target_folder: Path) -> Path:
-    """
-    Mueve un archivo a una carpeta de destino sin sobrescribir nombres existentes.
-    """
-    target_folder.mkdir(parents=True, exist_ok=True)
-
-    destination = target_folder / source_file.name
-
-    if not destination.exists():
-        shutil.move(str(source_file), str(destination))
-        return destination
-
-    counter = 1
-    while True:
-        candidate = target_folder / f"{source_file.stem}_{counter}{source_file.suffix}"
-        if not candidate.exists():
-            shutil.move(str(source_file), str(candidate))
-            return candidate
-        counter += 1
-
 
 def process_audio_files(
     paths: dict[str, Path],
@@ -188,8 +166,11 @@ def process_audio_files(
     chunk_seconds = int(process_cfg.get("audio_chunk_seconds", 300))
     vad_filter = bool(process_cfg.get("audio_vad_filter", True))
 
-    files = get_sorted_files(paths["input_audio"], AUDIO_EXTENSIONS, sort_mode=sort_mode)
-    log_file = paths["logs"] / "process_log.csv"
+    files = get_sorted_files(
+        paths["input_audio"], AUDIO_EXTENSIONS, sort_mode=sort_mode
+    )
+    log_files_cfg = config.get("log_files", {})
+    log_file = paths["logs"] / log_files_cfg.get("process_log", "process_log.csv")
 
     stats = {"success": 0, "error": 0, "skipped": 0, "total": len(files)}
 
@@ -206,19 +187,18 @@ def process_audio_files(
 
         try:
             if logger:
-                logger.info("[AUDIO %s/%s] Procesando %s", index, len(files), file_path.name)
+                logger.info(
+                    "[AUDIO %s/%s] Procesando %s", index, len(files), file_path.name
+                )
 
-            # Si ya existe el .txt, se omite reproceso y se mueve el original.
             if output_file.exists():
-                safe_move_file(file_path, paths["processed_audio"])
-
                 append_process_log(
                     log_file=log_file,
                     file_type="audio",
                     source_file=file_path,
                     output_file=output_file,
                     status="skipped",
-                    message="Ya existía salida .txt; archivo movido a processed.",
+                    message="Ya existía salida .txt; archivo omitido.",
                 )
 
                 stats["skipped"] += 1
@@ -240,7 +220,6 @@ def process_audio_files(
             )
 
             write_text_file(output_file, result)
-            safe_move_file(file_path, paths["processed_audio"])
 
             append_process_log(
                 log_file=log_file,
@@ -292,21 +271,24 @@ def process_image_files(
     )
 
     process_cfg = config.get("processing", {})
-    sort_mode               = process_cfg.get("sort_mode", "alphabetical")
-    ocr_languages           = process_cfg.get("ocr_languages", "spa+eng")
+    sort_mode = process_cfg.get("sort_mode", "alphabetical")
+    ocr_languages = process_cfg.get("ocr_languages", "spa+eng")
     configured_tesseract_cmd = config.get("tesseract_cmd")
 
     # Parámetros del pipeline de limpieza OpenCV
-    pdf_dpi           = int(process_cfg.get("pdf_dpi", 300))
-    denoise_strength  = int(process_cfg.get("denoise_strength", 10))
-    binarize_method   = process_cfg.get("binarize_method", "otsu")
-    apply_deskew      = bool(process_cfg.get("apply_deskew", True))
-    apply_morphology  = bool(process_cfg.get("apply_morphology", True))
-    ocr_psm           = int(process_cfg.get("ocr_psm", 3))
-    ocr_oem           = int(process_cfg.get("ocr_oem", 3))
+    pdf_dpi = int(process_cfg.get("pdf_dpi", 300))
+    denoise_strength = int(process_cfg.get("denoise_strength", 10))
+    binarize_method = process_cfg.get("binarize_method", "otsu")
+    apply_deskew = bool(process_cfg.get("apply_deskew", True))
+    apply_morphology = bool(process_cfg.get("apply_morphology", True))
+    ocr_psm = int(process_cfg.get("ocr_psm", 3))
+    ocr_oem = int(process_cfg.get("ocr_oem", 3))
 
-    files = get_sorted_files(paths["input_images"], IMAGE_EXTENSIONS, sort_mode=sort_mode)
-    log_file = paths["logs"] / "process_log.csv"
+    files = get_sorted_files(
+        paths["input_images"], IMAGE_EXTENSIONS, sort_mode=sort_mode
+    )
+    log_files_cfg = config.get("log_files", {})
+    log_file = paths["logs"] / log_files_cfg.get("process_log", "process_log.csv")
 
     stats = {"success": 0, "error": 0, "skipped": 0, "total": len(files)}
 
@@ -348,18 +330,18 @@ def process_image_files(
 
         try:
             if logger:
-                logger.info("[IMAGE %s/%s] Procesando %s", index, len(files), file_path.name)
+                logger.info(
+                    "[IMAGE %s/%s] Procesando %s", index, len(files), file_path.name
+                )
 
             if output_file.exists():
-                safe_move_file(file_path, paths["processed_images"])
-
                 append_process_log(
                     log_file=log_file,
                     file_type="image",
                     source_file=file_path,
                     output_file=output_file,
                     status="skipped",
-                    message="Ya existía salida .txt; archivo movido a processed.",
+                    message="Ya existía salida .txt; archivo omitido.",
                 )
 
                 stats["skipped"] += 1
@@ -400,8 +382,6 @@ def process_image_files(
                 )
 
             write_text_file(output_file, result)
-            time.sleep(2)
-            safe_move_file(file_path, paths["processed_images"])
 
             append_process_log(
                 log_file=log_file,
@@ -442,7 +422,7 @@ def run_batch(config: dict, logger: Optional[logging.Logger] = None) -> None:
     desde main.py con video_to_audio.py.
     """
     base_path = Path(config["directory"])
-    paths = ensure_structure(base_path)
+    paths = ensure_structure(base_path, config)
 
     if logger:
         logger.info("Carpeta base: %s", base_path)
@@ -476,7 +456,7 @@ if __name__ == "__main__":
     try:
         config = load_config()
         base_path = Path(config["directory"])
-        paths = ensure_structure(base_path)
+        paths = ensure_structure(base_path, config)
         logger = setup_logger(paths["logs"])
 
         run_batch(config=config, logger=logger)

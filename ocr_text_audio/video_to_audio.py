@@ -1,12 +1,8 @@
+"""Extract WAV audio tracks from video files and log processing outcomes."""
+
 from __future__ import annotations
 
-# csv: registrar resultado por video
 import csv
-
-# shutil: mover videos ya procesados
-import shutil
-
-# wave: escribir WAV estándar
 import wave
 
 # datetime: timestamp en logs CSV
@@ -28,8 +24,8 @@ import numpy as np
 # Logger central del proyecto
 from logger_setup import setup_logger
 
-# load_config se reutiliza desde batch_processor para no duplicar lógica.
-from batch_processor import load_config
+# load_config y ensure_structure se reutilizan desde batch_processor.
+from batch_processor import load_config, ensure_structure
 
 
 # Extensiones de video soportadas para extracción de audio.
@@ -42,31 +38,6 @@ DEFAULT_SAMPLE_RATE = 16000
 DEFAULT_CHANNELS = 1
 DEFAULT_SAMPLE_WIDTH_BYTES = 2  # int16 = 2 bytes
 
-
-def ensure_structure(base_path: Path) -> dict[str, Path]:
-    """
-    Crea la estructura mínima necesaria para este proceso si aún no existe.
-
-    Importante:
-    - input/video: videos de entrada
-    - input/audio: audios convertidos
-    - processed/video: videos ya convertidos
-    - logs: logs técnicos y CSV
-    """
-    root = base_path / "transcriptions"
-
-    paths = {
-        "root": root,
-        "input_audio": root / "input" / "audio",
-        "input_video": root / "input" / "video",
-        "logs": root / "logs",
-        "processed_video": root / "processed" / "video",
-    }
-
-    for folder in paths.values():
-        folder.mkdir(parents=True, exist_ok=True)
-
-    return paths
 
 
 def get_sorted_video_files(folder: Path) -> list[Path]:
@@ -115,28 +86,6 @@ def append_csv_log(
             ]
         )
 
-
-def safe_move_file(source_file: Path, target_folder: Path) -> Path:
-    """
-    Mueve un archivo evitando sobrescritura.
-
-    Si ya existe un archivo con el mismo nombre, crea uno con sufijo _1, _2, etc.
-    """
-    target_folder.mkdir(parents=True, exist_ok=True)
-
-    destination = target_folder / source_file.name
-
-    if not destination.exists():
-        shutil.move(str(source_file), str(destination))
-        return destination
-
-    counter = 1
-    while True:
-        candidate = target_folder / f"{source_file.stem}_{counter}{source_file.suffix}"
-        if not candidate.exists():
-            shutil.move(str(source_file), str(candidate))
-            return candidate
-        counter += 1
 
 
 def unique_output_audio_path(output_folder: Path, source_video: Path, extension: str) -> Path:
@@ -247,11 +196,10 @@ def process_videos(config: dict, logger: Optional[logging.Logger] = None) -> dic
     5. sigue con el siguiente aunque uno falle
     """
     base_path = Path(config["directory"])
-    paths = ensure_structure(base_path)
+    paths = ensure_structure(base_path, config)
 
     video_cfg = config.get("video_processing", {})
     enabled = video_cfg.get("enabled", True)
-    move_processed_video = video_cfg.get("move_processed_video", True)
     output_audio_format = video_cfg.get("output_audio_format", "wav").lower()
     output_audio_sample_rate = int(video_cfg.get("output_audio_sample_rate", 16000))
     output_audio_channels = int(video_cfg.get("output_audio_channels", 1))
@@ -259,7 +207,8 @@ def process_videos(config: dict, logger: Optional[logging.Logger] = None) -> dic
     if output_audio_format != "wav":
         raise ValueError("Este script actualmente solo genera WAV como salida.")
 
-    csv_log_file = paths["logs"] / "video_to_audio_log.csv"
+    log_files_cfg = config.get("log_files", {})
+    csv_log_file = paths["logs"] / log_files_cfg.get("video_log", "video_to_audio_log.csv")
     video_files = get_sorted_video_files(paths["input_video"])
 
     stats = {"total": len(video_files), "success": 0, "skipped": 0, "error": 0}
@@ -282,15 +231,21 @@ def process_videos(config: dict, logger: Optional[logging.Logger] = None) -> dic
             if logger:
                 logger.info("[VIDEO %s/%s] Procesando %s", index, len(video_files), video_file.name)
 
-            # Ruta de salida del audio normalizado en input/audio.
-            output_audio_file = unique_output_audio_path(
-                output_folder=paths["input_audio"],
-                source_video=video_file,
-                extension=output_audio_format,
-            )
+            output_audio_file = paths["input_audio"] / f"{video_file.stem}.{output_audio_format}"
 
-            # Si ya existe un WAV base exacto y además el video sigue en input/video,
-            # igual convertimos con nombre alternativo para no perder trazabilidad.
+            if output_audio_file.exists():
+                append_csv_log(
+                    log_file=csv_log_file,
+                    source_file=video_file,
+                    output_file=output_audio_file,
+                    status="skipped",
+                    message="Ya existe el audio convertido; video omitido.",
+                )
+                stats["skipped"] += 1
+                if logger:
+                    logger.info("Video omitido porque ya existe el audio: %s", video_file.name)
+                continue
+
             extract_audio_to_wav(
                 input_video=video_file,
                 output_wav=output_audio_file,
@@ -299,19 +254,12 @@ def process_videos(config: dict, logger: Optional[logging.Logger] = None) -> dic
                 logger=logger,
             )
 
-            # Mover el video original a processed/video si así está configurado.
-            if move_processed_video:
-                moved_to = safe_move_file(video_file, paths["processed_video"])
-                move_message = f"Video movido a {moved_to}"
-            else:
-                move_message = "Video conservado en input/video"
-
             append_csv_log(
                 log_file=csv_log_file,
                 source_file=video_file,
                 output_file=output_audio_file,
                 status="success",
-                message=f"Conversión completada. {move_message}",
+                message="Conversión completada.",
             )
 
             stats["success"] += 1
@@ -349,7 +297,7 @@ def main() -> None:
         base_path = Path(config["directory"])
         base_path.mkdir(parents=True, exist_ok=True)
 
-        paths = ensure_structure(base_path)
+        paths = ensure_structure(base_path, config)
         logger = setup_logger(paths["logs"])
 
         logger.info("Inicio de video_to_audio.py")

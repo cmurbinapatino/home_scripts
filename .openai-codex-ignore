@@ -1,0 +1,23 @@
+# Archivos de entorno y secretos - NO leer ni indexar
+.env
+.env.*
+.env.local
+.env.development
+.env.production
+.env.staging
+.env.test
+*.env
+
+# Credenciales y claves
+secrets.*
+credentials.*
+*.pem
+*.key
+*.p12
+*.pfx
+api_keys.*
+auth.*
+
+# Configuraciones con datos sensibles
+config.local.*
+settings.local.*

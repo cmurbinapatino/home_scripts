@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(\"/c/Users/urbin/Documents/gitlap/ocr_text_audio/.venv/Scripts/pip.exe\" install *)"
+    ]
+  }
+}

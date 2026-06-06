@@ -1,3 +1,5 @@
+"""Bootstrap the OCR/audio project by checking config, dependencies, folders, and pipeline steps."""
+
 from __future__ import annotations
 
 # importlib permite validar si paquetes Python ya están instalados.
@@ -33,7 +35,7 @@ def config_path() -> Path:
 def load_or_create_config() -> dict:
     """
     Lee config.json.
-    
+
     Si no existe, muestra un error pidiendo crearlo.
     """
     path = config_path()
@@ -154,6 +156,7 @@ def main() -> None:
         from logger_setup import setup_logger
         from batch_processor import ensure_structure, run_batch
         from video_to_audio import process_videos
+
         # resolve_tesseract_cmd viene del nuevo motor OCR que usa el pipeline limpio
         from ocr_engine import resolve_tesseract_cmd
 
@@ -161,13 +164,15 @@ def main() -> None:
         base_dir = Path(config["directory"])
         base_dir.mkdir(parents=True, exist_ok=True)
 
-        paths = ensure_structure(base_dir)
+        paths = ensure_structure(base_dir, config)
         print(f"[OK] Estructura verificada en: {paths['root']}")
 
         # Paso 5: logger.
-        logger = setup_logger(paths["logs"])
+        log_files_cfg = config.get("log_files", {})
+        app_log = log_files_cfg.get("app_log", "app.log")
+        logger = setup_logger(paths["logs"], app_log)
         logger.info("Inicio de bootstrap del proyecto.")
-        print(f"[OK] Logger listo en: {paths['logs'] / 'app.log'}")
+        print(f"[OK] Logger listo en: {paths['logs'] / app_log}")
 
         # Resultado de dependencias Python.
         if failed_packages:
@@ -209,7 +214,7 @@ def main() -> None:
 
             print(
                 f"[OK] video_to_audio | total={video_stats['total']} | "
-                f"success={video_stats['success']} | error={video_stats['error']}"
+                f"success={video_stats['success']} | skipped={video_stats['skipped']} | error={video_stats['error']}"
             )
 
         except Exception as exc:

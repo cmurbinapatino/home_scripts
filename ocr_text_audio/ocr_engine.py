@@ -1,3 +1,5 @@
+"""Run high-accuracy OCR for images and PDFs using preprocessing plus Tesseract."""
+
 from __future__ import annotations
 
 # json para leer la ruta de Tesseract desde config.json.

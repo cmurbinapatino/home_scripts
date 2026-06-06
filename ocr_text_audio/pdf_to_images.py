@@ -1,3 +1,5 @@
+"""Render PDF pages to images for downstream OCR processing."""
+
 from __future__ import annotations
 
 # logging para registrar el progreso de cada página convertida.

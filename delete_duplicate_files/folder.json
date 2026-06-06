@@ -1,3 +1,9 @@
 {
-    "folder": "C:\\Users\\cmurbina\\Downloads\\ESPO"
+    "folder": "C:\\Users\\urbin\\Documents\\gitlap",
+    "output_folders": {
+        "ocr": "files_ocr",
+        "duplicated": "files_duplicated"
+    },
+    "dump_filename": "dump.txt",
+    "ocr_suffix": "_ocr"
 }

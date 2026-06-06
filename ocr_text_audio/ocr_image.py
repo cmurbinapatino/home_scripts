@@ -1,3 +1,5 @@
+"""Extract text directly from image or PDF files with pytesseract."""
+
 from __future__ import annotations
 
 import json

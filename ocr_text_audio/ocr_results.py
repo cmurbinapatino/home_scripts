@@ -1,3 +1,5 @@
+"""Build, export, and summarize tabular OCR results."""
+
 from __future__ import annotations
 
 # logging para registrar exportaciones y errores.

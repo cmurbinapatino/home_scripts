@@ -1,0 +1,144 @@
+{
+  "metadata": {
+    "project": "analisis_documental_juridico",
+    "language": "es",
+    "version": "1.0"
+  },
+  "themes": [
+    {
+      "name": "conexion_servicio",
+      "priority": "alta",
+      "keywords": [
+        "conexión",
+        "negativa de conexión",
+        "derecho a la conexión",
+        "viabilidad",
+        "servicio público"
+      ],
+      "phrases": [
+        "imposibilidad de conexión",
+        "no procede la conexión"
+      ],
+      "regex": [],
+      "aliases": {
+        "conexión": ["conexion", "conex."]
+      },
+      "tags": ["acueducto", "servicios_publicos"],
+      "actors": [],
+      "exclusions": []
+    },
+    {
+      "name": "acometida_pozo",
+      "priority": "alta",
+      "keywords": [
+        "acometida privada",
+        "pozo privado",
+        "lugar público",
+        "espacio público"
+      ],
+      "phrases": [],
+      "regex": [],
+      "aliases": {},
+      "tags": ["hecho_tecnico"],
+      "actors": [],
+      "exclusions": []
+    },
+    {
+      "name": "fraude_y_constrenimiento",
+      "priority": "alta",
+      "keywords": [
+        "fraude procesal",
+        "constreñimiento ilegal",
+        "omisión",
+        "evasiva",
+        "cambio de versión"
+      ],
+      "phrases": [],
+      "regex": [
+        "Radicado\\s+N[°º]?\\s*\\d+"
+      ],
+      "aliases": {
+        "constreñimiento": ["constreñimiento", "constrenimiemto"]
+      },
+      "tags": ["penal", "procesal"],
+      "actors": [],
+      "exclusions": []
+    },
+    {
+      "name": "tutela",
+      "priority": "alta",
+      "keywords": [
+        "acción de tutela",
+        "derecho fundamental",
+        "amparo",
+        "improcedente",
+        "fallo de tutela",
+        "impugnar"
+      ],
+      "phrases": [
+        "vulneración de derechos",
+        "concede el amparo",
+        "niega el amparo"
+      ],
+      "regex": [],
+      "aliases": {},
+      "tags": ["constitucional", "tutela"],
+      "actors": [],
+      "exclusions": []
+    },
+    {
+      "name": "derecho_de_peticion",
+      "priority": "alta",
+      "keywords": [
+        "derecho de petición",
+        "respuesta de fondo",
+        "pronto despacho",
+        "silencio administrativo",
+        "términos legales"
+      ],
+      "phrases": [
+        "no se dio respuesta",
+        "respuesta oportuna"
+      ],
+      "regex": [],
+      "aliases": {},
+      "tags": ["administrativo"],
+      "actors": [],
+      "exclusions": []
+    },
+    {
+      "name": "servicios_publicos",
+      "priority": "media",
+      "keywords": [
+        "acueducto",
+        "alcantarillado",
+        "empresa prestadora",
+        "corte del servicio",
+        "restablecimiento",
+        "facturación",
+        "contrato de condiciones uniformes"
+      ],
+      "phrases": [
+        "suspensión del servicio",
+        "reconexión del servicio"
+      ],
+      "regex": [],
+      "aliases": {},
+      "tags": ["servicios_publicos"],
+      "actors": ["ESPO", "empresa"],
+      "exclusions": []
+    }
+  ],
+  "actors": [
+    "ESPO",
+    "empresa",
+    "juzgado",
+    "accionante",
+    "apoderado",
+    "demandado",
+    "demandante",
+    "juez",
+    "magistrado"
+  ],
+  "exclude_terms": []
+}

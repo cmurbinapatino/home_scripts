@@ -1,6 +1,6 @@
 {
-  "directory": "E:\\cmurbina\\carlos_urbina\\transcriptions",
-  "tesseract_cmd": "C:\\Users\\cmurbina\\AppData\\Local\\Programs\\Tesseract-OCR\\tesseract.exe",
+  "directory": "C:\\Users\\urbin\\Documents\\gitlab_transcription",
+  "tesseract_cmd": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
   "python_packages": [
     "faster-whisper",
     "pytesseract",
@@ -32,9 +32,21 @@
   "video_processing": {
     "enabled": true,
     "input_subfolder": "video",
-    "move_processed_video": true,
     "output_audio_format": "wav",
     "output_audio_sample_rate": 16000,
     "output_audio_channels": 1
+  },
+  "folders": {
+    "input_audio": "input/audio",
+    "input_images": "input/images",
+    "input_video": "input/video",
+    "output_audio": "output/audio_txt",
+    "output_images": "output/image_txt",
+    "logs": "logs"
+  },
+  "log_files": {
+    "app_log": "app.log",
+    "process_log": "process_log.csv",
+    "video_log": "video_to_audio_log.csv"
   }
 }

@@ -1,3 +1,5 @@
+"""Preprocess images for OCR with grayscale, denoise, binarize, and deskew steps."""
+
 from __future__ import annotations
 
 # logging para registrar el resultado de cada paso de limpieza.

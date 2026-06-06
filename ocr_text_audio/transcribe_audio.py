@@ -1,3 +1,5 @@
+"""Transcribe audio files with faster-whisper using chunked decoding."""
+
 from __future__ import annotations
 
 # io se usa para construir archivos WAV en memoria si hiciera falta.
@@ -28,7 +30,7 @@ from faster_whisper import WhisperModel
 
 # Extensiones soportadas para entrada de audio/video.
 AUDIO_EXTENSIONS = {
-    ".mp3", ".wav", ".m4a", ".webm", ".mp4", ".mpeg", ".mpga", ".ogg", ".flac", ".wma"
+    ".mp3", ".wav", ".m4a", ".aac", ".webm", ".mp4", ".mpeg", ".mpga", ".ogg", ".flac", ".wma"
 }
 
 # Caché global de modelos Whisper para no recargar el modelo por cada archivo.
@@ -298,15 +300,27 @@ def transcribe_audio(
         if processed_chunks == 0:
             raise RuntimeError("No se pudo transcribir ningún chunk del archivo.")
 
+        final_text = "\n\n".join(full_text_parts).strip()
+
         if logger:
             logger.info(
-                "Transcripción finalizada por chunks | archivo=%s | chunks_ok=%s | chunks_error=%s",
+                "Transcripción finalizada por chunks | archivo=%s | chunks_ok=%s | chunks_error=%s | chars=%s",
                 audio_path.name,
                 processed_chunks,
                 failed_chunks,
+                len(final_text),
             )
 
-        return "\n\n".join(full_text_parts).strip()
+        if not final_text and logger:
+            logger.warning(
+                "Transcripción vacía | archivo=%s | "
+                "Posibles causas: audio sin voz detectable, idioma incorrecto ('%s'), "
+                "o VAD demasiado agresivo (prueba audio_vad_filter=false en config.json).",
+                audio_path.name,
+                "es",
+            )
+
+        return final_text
 
     except Exception as exc:
         if logger:
